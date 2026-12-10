@@ -69,6 +69,14 @@
   a malicious `WKS` record in zone-file format; Dependabot alert #172). It is a transitive dependency of
   `fastapi[standard]`. A text search of `apps`, `packages` and `examples` found no direct use of it. Already published
   images are unchanged.
+- The `segb-ui` lockfile no longer contains the advisories Dependabot reported against development dependencies
+  (alerts #173-#177, #179, #180), nor the `ws` one `npm audit` reported
+  ([GHSA-37g9-w4hg-h9qr](https://github.com/advisories/GHSA-37g9-w4hg-h9qr)). The scoped `overrides` now pin `glob` to
+  14.0.9 and `minimatch` to 11.0.12, and the lockfile moves `cross-spawn` (via `npm-run-all2`) to 7.1.2 and `ws` (via
+  `jsdom`) to 8.23.2, within the ranges their parents declare. Advisories fixed include
+  [GHSA-ghv9-86vm-4v8m](https://github.com/advisories/GHSA-ghv9-86vm-4v8m) (critical, `cross-spawn` command injection
+  on Windows). All of these packages are used only by tests and build scripts, so the shipped nginx image was not
+  affected. `npm audit` reports 0 vulnerabilities.
 
 ### Fixed
 
