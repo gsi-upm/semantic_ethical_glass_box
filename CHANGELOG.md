@@ -1,6 +1,13 @@
 # Changelog
 
-## Unreleased
+## 2.0.0 - 2026-12-10
+
+Major release: authentication is reworked and two changes break existing deployments. `AUTH_MODE` is now required, and
+`AUTH_MODE=local` verifies tokens signed offline with a private key instead of HS256 tokens signed with `SECRET_KEY`.
+A deployment upgraded without changing its environment file does not start. Read "Upgrading from 1.3.1" below before
+pulling the new images. The release also adds `AUTH_MODE=oidc` for an external OIDC provider such as EGI Check-in,
+client-credentials tokens in `semantic_log_generator`, ordered SPARQL JSON results from `GET /query`, a worked example in
+the documentation, and dependency security fixes.
 
 ### Changed
 
@@ -26,6 +33,10 @@
 - Documentation links now use one canonical address, `https://semantic-ethical-glass-box.readthedocs.io/en/stable/`,
   in the README, the backend API description and error text, the legacy `Link` header, the container image labels and
   the `semantic_log_generator` package metadata. The `0.x` documentation link in the README is unchanged.
+- Versions are bumped to 2.0.0 in `pyproject.toml`, `uv.lock`, the backend default (`apps/backend/src/core/settings.py`),
+  `apps/frontend/segb-ui/package.json` and its lockfile, the environment file example (`VERSION`), `AGENTS.md` and the
+  `GET /health` example in `docs/reference/legacy-api.md`. `semantic_log_generator` keeps its own version (1.0.5); its
+  changes are listed under `[Unreleased]` in `packages/semantic_log_generator/CHANGELOG.md`.
 
 ### Added
 
@@ -88,6 +99,42 @@
   that consumed the whole line after the directive, including the query keyword, so the request failed with `422`
   ("Query must start with SELECT/CONSTRUCT/ASK/DESCRIBE or an update operation."). A write operation after a one-line
   prologue is still refused on `/query` (#58).
+
+### Upgrading from 1.3.1
+
+- Set `AUTH_MODE` in your environment file: `local` (tokens you sign yourself), `oidc` (external provider) or `none`
+  (authentication off, local demos only). Without it the backend refuses to start, and both compose files stop with
+  `AUTH_MODE_required`.
+- Remove `SECRET_KEY` (or leave it empty). The backend refuses to start while it has a value.
+- For `AUTH_MODE=local`: create a key pair with `python3 -m tools.generate_jwt keygen --kid <kid> --out-dir <dir>` (run
+  from `apps/backend/src`), put the `<kid>.pub` file in the
+  keys directory (`SEGB_PUBLIC_KEYS_DIR`, default `./keys`, mounted at `/keys` by Compose) and keep the private key off
+  the server. Issue new tokens with `--private-key-file` and `--kid` for every robot and user: HS256 tokens from 1.3.1
+  are refused. `iss` and `aud` default to `segb` (`SEGB_TOKEN_ISSUER`, `SEGB_TOKEN_AUDIENCE`). See "Upgrading From HS256
+  Tokens" in `docs/operations/authentication-and-jwt.md`.
+- For `AUTH_MODE=oidc`: set `OIDC_ISSUER`, `OIDC_AUDIENCE` and `OIDC_ROLE_MAP`. Only users in a mapped group get a role;
+  everyone else gets `403`.
+- Set `VERSION=2.0.0` in your environment file (or remove the line), as Compose passes it to the backend explicitly.
+- If you keep your own copy of `docker-compose.yaml`, update it: it now passes `AUTH_MODE`, the `SEGB_*` and `OIDC_*`
+  settings and mounts the keys directory.
+- Keep `VIRTUOSO_PASSWORD` at 20 characters or fewer; the provisioning job now stops with a clear message otherwise.
+- Pull the new images (`SEGB_IMAGE_TAG=2.0.0`, or `latest` once published). No Virtuoso data migration and no
+  reader-policy change is needed.
+- Robots that publish with `semantic_log_generator` and a static `SEGB_API_TOKEN` keep working once they hold a new
+  token. Client-credentials tokens (`SEGB_OIDC_*`) need the package from this repository until a new version is
+  published.
+
+### Known limitations
+
+- `AUTH_MODE=oidc` is tested against a Keycloak container but not yet end to end against a real EGI Check-in: EGI
+  tokens carry no `aud`, and role mapping and service-client tokens are untried (#66). Browser sign-in with PKCE is not
+  implemented yet (#57).
+- Unchanged from 1.3.1: uploads of about 5,000 triples or more in one request can still fail in Virtuoso 7.2.16, native
+  SQL with the reader's credentials can read audit rows (keep them inside the backend), and blank nodes are duplicated
+  on re-upload.
+- The frontend `overrides` are still a workaround for upstream ranges and need a follow-up when upstream releases
+  compatible versions.
+- The web UI still asks `GET /query` for Turtle, so it does not show rows in `ORDER BY` order yet.
 
 ## 1.3.1 - 2026-11-02
 
