@@ -38,13 +38,13 @@
   },
   "overrides": {
     "js-beautify": {
-      "glob": "14.0.2"
+      "glob": "14.0.9"
     },
     "editorconfig": {
-      "minimatch": "11.0.1"
+      "minimatch": "11.0.12"
     },
     "glob": {
-      "minimatch": "11.0.1"
+      "minimatch": "11.0.12"
     }
   }
 }
