@@ -7,6 +7,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-20
+
 ### Added
 - `ClientCredentialsTokenProvider` and `build_token_provider_from_env()` obtain and refresh bearer tokens with the OAuth2
   Client Credentials grant (`SEGB_OIDC_TOKEN_URL`, `SEGB_OIDC_CLIENT_ID`, `SEGB_OIDC_CLIENT_SECRET`), for SEGB backends
